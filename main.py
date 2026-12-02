@@ -6,7 +6,8 @@ Strategy (1-minute bars of CBBTC, long only, at most one order per batch):
   updated on every batch that carries a CBBTC bar.
 - Entry: while flat, if the last 4 consecutive closes are all more than
   +60 bps above the EMA90, buy with essentially all cash
-  (``cash * 999 // 1000``, a 0.1% buffer), max_slippage_bps 150.
+  (``cash * CASH_FRACTION_NUM // CASH_FRACTION_DEN``, a 0.1% buffer),
+  max_slippage_bps 150.
 - Exit: while holding, if the last 4 consecutive closes are all more than
   -80 bps below the EMA90, sell the entire position, max_slippage_bps 150.
   Re-entry after an exit uses the same entry rule.
@@ -43,6 +44,9 @@ ENTRY_BPS = 60  # enter when closes are > EMA90 * 1.0060
 EXIT_BPS = 80  # exit when closes are < EMA90 * 0.9920
 CONFIRM_BARS = 4  # consecutive closes past the threshold before acting
 MAX_SLIPPAGE_BPS = 150
+
+CASH_FRACTION_NUM = 999  # entry deploys 999/1000 of cash (0.1% buffer kept)
+CASH_FRACTION_DEN = 1000  # denominator of the entry cash fraction
 
 MIN_NOTIONAL = 1_000_000  # 1 USDC in quote units (hello fees.min_notional_quote_units)
 FALLBACK_NOTIONAL = 5_000_000  # 5 USDC in quote units
@@ -111,17 +115,17 @@ class TrendGate:
         if qty == 0:
             # Entry gate: 4 consecutive closes more than +60 bps above EMA90.
             if self.above >= CONFIRM_BARS:
-                notional = state.cash * 999 // 1000
+                notional = state.cash * CASH_FRACTION_NUM // CASH_FRACTION_DEN
                 if notional >= MIN_NOTIONAL:
-                    cid = self._client_id("gate-buy")
-                    self.pending = cid
+                    client_id = self._client_id("gate-buy")
+                    self.pending = client_id
                     return [
                         {
                             "side": "buy",
                             "symbol": SYMBOL,
                             "notional_quote_units": notional,
                             "max_slippage_bps": MAX_SLIPPAGE_BPS,
-                            "client_id": cid,
+                            "client_id": client_id,
                         }
                     ]
             # Fallback: guarantee at least one filled trade for the guardrail.
@@ -129,15 +133,15 @@ class TrendGate:
             if self.filled_trades == 0 and scored >= FALLBACK_SCORED_BAR:
                 notional = min(FALLBACK_NOTIONAL, state.cash)
                 if notional >= MIN_NOTIONAL:
-                    cid = self._client_id("fallback-buy")
-                    self.pending = cid
+                    client_id = self._client_id("fallback-buy")
+                    self.pending = client_id
                     return [
                         {
                             "side": "buy",
                             "symbol": SYMBOL,
                             "notional_quote_units": notional,
                             "max_slippage_bps": MAX_SLIPPAGE_BPS,
-                            "client_id": cid,
+                            "client_id": client_id,
                         }
                     ]
         else:
@@ -145,15 +149,15 @@ class TrendGate:
             # Selling the whole position empties it, so the minimum-notional
             # rule for sells does not apply.
             if self.below >= CONFIRM_BARS:
-                cid = self._client_id("gate-sell")
-                self.pending = cid
+                client_id = self._client_id("gate-sell")
+                self.pending = client_id
                 return [
                     {
                         "side": "sell",
                         "symbol": SYMBOL,
                         "qty": qty,
                         "max_slippage_bps": MAX_SLIPPAGE_BPS,
-                        "client_id": cid,
+                        "client_id": client_id,
                     }
                 ]
         return []
