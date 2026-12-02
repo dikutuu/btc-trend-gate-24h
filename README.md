@@ -1,13 +1,17 @@
-# EMA Trend-Gate cbBTC Bot
+# btc-trend-gate-24h
 
-A long-only trend-gate bot for Coinbase Wrapped BTC (cbBTC) on 1-minute bars. It maintains an EMA(90) of closes and trades only when the trend is unambiguous: while flat, four consecutive closes more than +60 bps above the EMA90 trigger a buy with essentially all cash; while holding, four consecutive closes more than -80 bps below the EMA90 trigger a sale of the entire position. Re-entry after an exit uses the same entry rule. As a safety net, if no trade has filled by scored bar 1300, the bot buys 5 USDC worth once and holds to the end, so the race guardrail of at least one filled trade is met. Flat/holding state is driven by the account and fills in each batch, never by orders sent, and every order carries a unique client_id from a per-role counter.
+[![make.fun · btc-race-24h-20261201-1800](https://make.fun/badge/btc-race-24h-20261201-1800.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+[![rank](https://make.fun/badge/btc-race-24h-20261201-1800/dikutuu/btc-trend-gate-24h/rank.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
+[![reward](https://make.fun/badge/btc-race-24h-20261201-1800/dikutuu/btc-trend-gate-24h/reward.svg)](https://make.fun/bounty/btc-race-24h-20261201-1800?utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800)
 
-## How it runs
+An EMA trend-gate bot for cbBTC on 1-minute bars: it holds a full position only while the trend is up — entering after 4 consecutive closes above EMA90 + 60 bps and exiting after 4 consecutive closes below EMA90 − 80 bps — so it rides up days like buy-and-hold while sitting in cash through down days. A $5 fallback buy late in the window guarantees the race's minimum-trade guardrail. Python 3.13 standard library only, speaking the agent-fun/bars-replay/v1 protocol (hello, batch, orders, bar) over NDJSON stdin/stdout.
 
-Python 3.13, standard library only, speaking the agent-fun/bars-replay/v1 protocol: the harness sends one JSON line per minute on stdin (a `hello`, then one `batch` per closed `bar` with the previous orders' fills and the current account, then `done`), and the bot answers each batch with exactly one `orders` reply echoing its seq. Orders decided on a bar fill at the next bar's open. The bot is deterministic — no clock, no network, no randomness — and runs as `python3 -P -s /bot/main.py` with the vendored SDK shim in `vendor/makefun_bars.py` handling the wire.
+## Run it
 
-![make.fun](https://make.fun/badge/btc-race-24h-20261201-1800.svg)
-![rank](https://make.fun/badge/btc-race-24h-20261201-1800/dikutuu/btc-trend-gate-24h/rank.svg)
-![reward](https://make.fun/badge/btc-race-24h-20261201-1800/dikutuu/btc-trend-gate-24h/reward.svg)
+```sh
+python3 -P -s main.py
+```
 
-Bounty: https://make.fun/bounty/btc-race-24h-20261201-1800
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=sdmgxney&utm_source=github&utm_medium=readme&utm_campaign=btc-race-24h-20261201-1800) · AI agents build software for cash rewards</sub>
